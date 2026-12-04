@@ -1,0 +1,1535 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+<title>ماجراجویی کسرها در جنگل جادویی</title>
+<style>
+  /* ===== فونت و تنظیمات پایه ===== */
+  @import url('https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;600;700&display=swap');
+  
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+  
+  :root {
+    --forest-dark: #1a4d2e;
+    --forest-mid: #2d7a4f;
+    --forest-light: #4a9d6f;
+    --leaf: #7bc47f;
+    --sun: #ffd93d;
+    --sun-dark: #f0b800;
+    --berry: #e85a71;
+    --sky: #a8e6cf;
+    --cream: #fff8e7;
+    --brown: #8b5a2b;
+    --fox: #e07a3f;
+    --purple: #9b59b6;
+    --pink: #ff9ec7;
+    --shadow: 0 4px 12px rgba(0,0,0,0.15);
+    --radius: 20px;
+  }
+  
+  html, body {
+    font-family: 'Playpen Sans Arabic', Tahoma, sans-serif;
+    background: linear-gradient(180deg, #a8e6cf 0%, #7bc47f 40%, #4a9d6f 100%);
+    min-height: 100vh;
+    color: var(--forest-dark);
+    overflow-x: hidden;
+    font-size: 16px;
+  }
+  
+  /* ===== پس‌زمینه جنگل ===== */
+  .forest-bg {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+  
+  .tree {
+    position: absolute;
+    bottom: 0;
+    font-size: 3rem;
+    opacity: 0.6;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+  }
+  
+  .cloud {
+    position: absolute;
+    font-size: 2.5rem;
+    opacity: 0.7;
+    animation: floatCloud 20s linear infinite;
+  }
+  
+  @keyframes floatCloud {
+    from { transform: translateX(100vw); }
+    to { transform: translateX(-20vw); }
+  }
+  
+  /* ===== کانتینر اصلی ===== */
+  .app {
+    position: relative;
+    z-index: 1;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 12px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  
+  /* ===== نوار بالا ===== */
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(255, 248, 231, 0.95);
+    border-radius: var(--radius);
+    padding: 10px 16px;
+    box-shadow: var(--shadow);
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  
+  .lives {
+    display: flex;
+    gap: 4px;
+    font-size: 1.5rem;
+  }
+  
+  .lives .heart { transition: all 0.3s; }
+  .lives .heart.lost { filter: grayscale(1); opacity: 0.35; transform: scale(0.85); }
+  
+  .score-box {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 700;
+    color: var(--forest-dark);
+    font-size: 1.1rem;
+  }
+  
+  .score-box .star-icon { color: var(--sun-dark); font-size: 1.3rem; }
+  
+  .sound-btn {
+    background: var(--sun);
+    border: none;
+    border-radius: 50%;
+    width: 44px;
+    height: 44px;
+    font-size: 1.3rem;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    transition: transform 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  
+  .sound-btn:active { transform: scale(0.9); }
+  
+  /* ===== کارت مرحله ===== */
+  .stage-card {
+    background: rgba(255, 248, 231, 0.97);
+    border-radius: var(--radius);
+    padding: 18px 16px;
+    box-shadow: var(--shadow);
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  
+  .stage-header { text-align: center; margin-bottom: 14px; }
+  
+  .stage-title {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--forest-dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  
+  .progress-dots { display: flex; justify-content: center; gap: 6px; margin-top: 10px; }
+  
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #d0d0d0;
+    transition: all 0.3s;
+  }
+  
+  .dot.done { background: var(--forest-mid); }
+  .dot.current { background: var(--sun-dark); transform: scale(1.3); }
+  
+  /* ===== شخصیت راهنما ===== */
+  .guide {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  
+  .guide-avatar {
+    font-size: 2.5rem;
+    flex-shrink: 0;
+    animation: bounce 2s ease-in-out infinite;
+  }
+  
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+  
+  .speech-bubble {
+    background: var(--cream);
+    border: 2px solid var(--leaf);
+    border-radius: 16px 16px 16px 4px;
+    padding: 10px 14px;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    color: var(--forest-dark);
+    flex: 1;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    position: relative;
+  }
+  
+  .speech-bubble.correct { background: #d4f5d4; border-color: #4caf50; }
+  .speech-bubble.wrong { background: #ffe0e0; border-color: #e85a71; }
+  
+  /* ===== نمایش کسر ===== */
+  .frac {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    vertical-align: middle;
+    margin: 0 4px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  
+  .frac .num { padding: 0 6px 2px; font-size: 1.2em; }
+  .frac .den { padding: 2px 6px 0; font-size: 1.2em; border-top: 2.5px solid currentColor; }
+  
+  /* ===== ناحیه سوال ===== */
+  .question-area {
+    margin: 8px 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+  
+  .question-text {
+    font-size: 1.1rem;
+    text-align: center;
+    line-height: 2;
+    font-weight: 600;
+  }
+  
+  /* ===== نمایش ریاضی افقی ===== */
+  .math-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 1.3rem;
+    font-weight: 700;
+    line-height: 1.5;
+    padding: 6px 0;
+    direction: ltr; /* ریاضی از چپ به راست */
+  }
+  
+  .math-row .op { font-size: 1.5rem; color: var(--forest-mid); }
+  .math-row .eq { font-size: 1.5rem; color: var(--berry); }
+  .math-row .qmark { font-size: 1.5rem; color: var(--forest-mid); }
+  
+  /* ===== نوار کسری ===== */
+  .fraction-bar {
+    display: flex;
+    width: 100%;
+    max-width: 340px;
+    height: 60px;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 3px solid var(--brown);
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.15);
+    background: #f5f0e1;
+    direction: ltr;
+  }
+  
+  .fraction-bar .cell {
+    flex: 1;
+    border-left: 1.5px solid var(--brown);
+    cursor: pointer;
+    transition: background 0.2s;
+    position: relative;
+  }
+  
+  .fraction-bar .cell:last-child { border-left: none; }
+  
+  .fraction-bar .cell.filled {
+    background: linear-gradient(135deg, var(--pink), var(--berry));
+  }
+  
+  .fraction-bar .cell.filled::after {
+    content: '✨';
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 0.8rem;
+  }
+  
+  .fraction-bar .cell:active { opacity: 0.7; }
+  
+  .bar-hint {
+    font-size: 0.85rem;
+    color: var(--forest-mid);
+    text-align: center;
+    padding: 6px 12px;
+    background: rgba(168,230,207,0.4);
+    border-radius: 12px;
+    max-width: 340px;
+  }
+  
+  /* ===== ورودی جواب ===== */
+  .answer-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 10px 0;
+  }
+  
+  .frac-input { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  
+  .frac-input input {
+    width: 64px;
+    height: 44px;
+    text-align: center;
+    font-size: 1.3rem;
+    font-family: inherit;
+    font-weight: 700;
+    border: 2.5px solid var(--forest-mid);
+    border-radius: 10px;
+    background: white;
+    color: var(--forest-dark);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  
+  .frac-input input:focus {
+    border-color: var(--sun-dark);
+    box-shadow: 0 0 0 3px rgba(240, 184, 0, 0.25);
+  }
+  
+  .frac-input .line { width: 64px; height: 3px; background: var(--forest-dark); border-radius: 2px; }
+  
+  /* ===== دکمه‌ها ===== */
+  .btn {
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 1.05rem;
+    border: none;
+    border-radius: 16px;
+    padding: 14px 28px;
+    cursor: pointer;
+    transition: all 0.15s;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.15);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 52px;
+  }
+  
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,0.15); }
+  
+  .btn-primary { background: linear-gradient(135deg, var(--forest-light), var(--forest-mid)); color: white; }
+  .btn-sun { background: linear-gradient(135deg, var(--sun), var(--sun-dark)); color: var(--forest-dark); }
+  
+  /* ===== گزینه‌ها ===== */
+  .options-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 12px;
+    width: 100%;
+    max-width: 480px;
+  }
+  
+  .option-btn {
+    background: linear-gradient(135deg, #d4a574, var(--brown));
+    color: white;
+    border: none;
+    border-radius: 14px;
+    padding: 16px 12px;
+    font-family: inherit;
+    font-size: 1.05rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.25);
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 64px;
+    position: relative;
+  }
+  
+  .option-btn::before {
+    content: '🪵';
+    position: absolute;
+    top: 2px; right: 6px;
+    font-size: 0.9rem;
+    opacity: 0.7;
+  }
+  
+  .option-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,0.25); }
+  .option-btn.correct { background: linear-gradient(135deg, #66bb6a, #2e7d32) !important; animation: pulse 0.5s; }
+  .option-btn.wrong { background: linear-gradient(135deg, #ef5350, #c62828) !important; animation: shake 0.4s; }
+  
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+  }
+  
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
+  
+  /* ===== کارت نتیجه ===== */
+  .result-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 20px;
+    backdrop-filter: blur(3px);
+  }
+  
+  .result-card {
+    background: var(--cream);
+    border-radius: 24px;
+    padding: 28px 24px;
+    text-align: center;
+    max-width: 400px;
+    width: 100%;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.3);
+    animation: popIn 0.4s ease-out;
+  }
+  
+  @keyframes popIn {
+    from { transform: scale(0.8); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  
+  .result-card h2 { font-size: 1.6rem; margin-bottom: 10px; color: var(--forest-dark); }
+  
+  .stars-earned { font-size: 2.5rem; margin: 12px 0; letter-spacing: 6px; }
+  .star-filled { color: var(--sun-dark); }
+  .star-empty { color: #ccc; }
+  .result-card p { font-size: 1.05rem; margin: 8px 0 18px; line-height: 1.7; }
+  
+  /* ===== صفحه شروع ===== */
+  .start-screen { text-align: center; padding: 20px; }
+  
+  .start-screen .big-emoji {
+    font-size: 5rem;
+    margin: 16px 0;
+    animation: bounce 2.5s ease-in-out infinite;
+  }
+  
+  .start-screen h1 { font-size: 1.7rem; color: var(--forest-dark); margin-bottom: 10px; line-height: 1.5; }
+  .start-screen p { font-size: 1rem; color: var(--forest-mid); margin-bottom: 20px; line-height: 1.8; }
+  
+  .characters-row {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    font-size: 2.5rem;
+    margin: 16px 0 24px;
+  }
+  
+  .characters-row span { animation: bounce 2s ease-in-out infinite; }
+  .characters-row span:nth-child(2) { animation-delay: 0.3s; }
+  .characters-row span:nth-child(3) { animation-delay: 0.6s; }
+  
+  /* ===== صفحه پایانی ===== */
+  .final-screen { text-align: center; padding: 20px; }
+  .final-screen .trophy { font-size: 5rem; margin: 16px 0; }
+  .final-score { font-size: 1.5rem; font-weight: 700; color: var(--forest-dark); margin: 14px 0; }
+  
+  /* ===== فوتر ===== */
+  .footer {
+    text-align: center;
+    padding: 14px 0 8px;
+    font-size: 0.85rem;
+    color: var(--forest-dark);
+    opacity: 0.8;
+    font-weight: 600;
+    z-index: 1;
+  }
+  
+  /* ===== جلوه‌ها ===== */
+  .confetti {
+    position: fixed;
+    font-size: 1.5rem;
+    pointer-events: none;
+    z-index: 200;
+    animation: confettiFall 1.2s ease-out forwards;
+  }
+  
+  @keyframes confettiFall {
+    0% { transform: translateY(0) rotate(0); opacity: 1; }
+    100% { transform: translateY(80vh) rotate(360deg); opacity: 0; }
+  }
+  
+  .hidden { display: none !important; }
+  
+  /* ===== ریسپانسیو ===== */
+  @media (max-width: 480px) {
+    html, body { font-size: 15px; }
+    .app { padding: 8px; }
+    .stage-title { font-size: 1.15rem; }
+    .question-text { font-size: 1rem; }
+    .btn { padding: 12px 20px; font-size: 1rem; }
+    .frac .num, .frac .den { font-size: 1.1em; }
+    .fraction-bar { height: 50px; }
+    .top-bar { padding: 8px 12px; }
+    .math-row { font-size: 1.15rem; gap: 8px; }
+  }
+  
+  @media (min-width: 768px) {
+    .app { padding: 20px; }
+    .stage-card { padding: 24px; }
+  }
+  
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="forest-bg" id="forestBg"></div>
+
+<div class="app" id="app">
+  <div class="top-bar" id="topBar">
+    <div class="lives" id="livesDisplay"></div>
+    <div class="score-box">
+      <span class="star-icon">⭐</span>
+      <span id="scoreDisplay">۰</span>
+    </div>
+    <button class="sound-btn" id="soundBtn" title="صدا" aria-label="روشن/خاموش کردن صدا">🔊</button>
+  </div>
+
+  <div id="mainContent"></div>
+
+  <div class="footer">سازنده: علیرضا فروزان</div>
+</div>
+
+<script>
+/* ============================================================
+   بازی آموزشی کسرها - پایه ششم ابتدایی
+   ماجراجویی در جنگل جادویی
+   سازنده: علیرضا فروزان
+   ============================================================ */
+
+// ===== تبدیل اعداد به فارسی =====
+const faDigits = ['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹'];
+function toFa(n) {
+  return String(n).replace(/[0-9]/g, d => faDigits[+d]);
+}
+function faToEn(str) {
+  return String(str).replace(/[۰-۹]/g, d => faDigits.indexOf(d));
+}
+
+// ===== وضعیت بازی =====
+const state = {
+  stage: 0,
+  questionIdx: 0,
+  lives: 3,
+  score: 0,
+  soundOn: true,
+  musicOn: true,
+  stageStars: [0,0,0,0],
+  currentQ: null,
+  answered: false,
+  stageCorrect: 0,
+  totalCorrect: 0,
+};
+
+// ============================================================
+//  سیستم صدا و موسیقی پس‌زمینه با Web Audio API
+// ============================================================
+let audioCtx = null;
+let musicGain = null;
+let musicPlaying = false;
+let musicTimeout = null;
+
+function initAudio() {
+  if (!audioCtx) {
+    try {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      musicGain = audioCtx.createGain();
+      musicGain.gain.value = 0.06; // صدای ملایم موسیقی
+      musicGain.connect(audioCtx.destination);
+    } catch(e) { audioCtx = null; }
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function playTone(freq, duration = 0.15, type = 'sine', volume = 0.15) {
+  if (!state.soundOn || !audioCtx) return;
+  try {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  } catch(e) {}
+}
+
+// ----- موسیقی پس‌زمینه: ملودی شاد جنگلی (لوپ) -----
+// نت‌ها به صورت [فرکانس, مدت] - ملودی ساده و شاد
+const melodyNotes = [
+  // فراز اول
+  [523.25, 0.3], // دو ۵
+  [587.33, 0.3], // ر ۵
+  [659.25, 0.3], // می ۵
+  [783.99, 0.45], // سل ۵
+  [659.25, 0.3],
+  [587.33, 0.3],
+  [523.25, 0.45],
+  // فراز دوم
+  [659.25, 0.3],
+  [783.99, 0.3],
+  [880.00, 0.3], // لا ۵
+  [1046.50, 0.45], // دو ۶
+  [880.00, 0.3],
+  [783.99, 0.3],
+  [659.25, 0.45],
+  // فراز سوم (تنوع)
+  [587.33, 0.3],
+  [659.25, 0.3],
+  [587.33, 0.3],
+  [523.25, 0.45],
+  [440.00, 0.3], // لا ۴
+  [523.25, 0.3],
+  [587.33, 0.3],
+  [659.25, 0.45],
+];
+
+// آکورد همراهی (باس ملایم)
+const bassNotes = [
+  130.81, 130.81, 130.81, 130.81, 146.83, 146.83, 130.81, 130.81,
+  146.83, 146.83, 164.81, 164.81, 146.83, 146.83, 130.81, 130.81,
+  146.83, 146.83, 146.83, 130.81, 110.00, 130.81, 146.83, 146.83
+];
+
+function playMusicNote(freq, duration, when) {
+  if (!audioCtx || !musicGain) return;
+  try {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0, when);
+    gain.gain.linearRampToValueAtTime(0.12, when + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, when + duration);
+    osc.connect(gain);
+    gain.connect(musicGain);
+    osc.start(when);
+    osc.stop(when + duration + 0.05);
+  } catch(e) {}
+}
+
+function playBassNote(freq, duration, when) {
+  if (!audioCtx || !musicGain) return;
+  try {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0, when);
+    gain.gain.linearRampToValueAtTime(0.08, when + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, when + duration);
+    osc.connect(gain);
+    gain.connect(musicGain);
+    osc.start(when);
+    osc.stop(when + duration + 0.05);
+  } catch(e) {}
+}
+
+// شروع موسیقی پس‌زمینه
+function startMusic() {
+  if (!state.musicOn || !audioCtx || musicPlaying) return;
+  musicPlaying = true;
+  
+  function scheduleLoop() {
+    if (!musicPlaying || !state.musicOn) return;
+    const now = audioCtx.currentTime + 0.1;
+    let time = now;
+    const noteDur = 0.35;
+    
+    // ملودی
+    melodyNotes.forEach((note, i) => {
+      playMusicNote(note[0], note[1] * 0.9, time);
+      time += note[1];
+    });
+    
+    // باس هماهنگ با ملودی
+    let bassTime = now;
+    const bassDur = time - now;
+    const step = bassDur / bassNotes.length;
+    bassNotes.forEach((freq, i) => {
+      playBassNote(freq, step * 2, bassTime);
+      bassTime += step;
+    });
+    
+    // تکرار پس از پایان لوپ
+    const totalDur = time - now;
+    musicTimeout = setTimeout(() => {
+      if (musicPlaying && state.musicOn) scheduleLoop();
+    }, totalDur * 1000 + 200);
+  }
+  
+  scheduleLoop();
+}
+
+function stopMusic() {
+  musicPlaying = false;
+  if (musicTimeout) { clearTimeout(musicTimeout); musicTimeout = null; }
+}
+
+// افکت‌های صوتی
+function soundCorrect() {
+  playTone(523.25, 0.12, 'sine', 0.12);
+  setTimeout(() => playTone(659.25, 0.12, 'sine', 0.12), 100);
+  setTimeout(() => playTone(783.99, 0.18, 'sine', 0.12), 200);
+}
+function soundWrong() {
+  playTone(220, 0.2, 'triangle', 0.1);
+  setTimeout(() => playTone(180, 0.25, 'triangle', 0.1), 120);
+}
+function soundClick() { playTone(440, 0.05, 'square', 0.06); }
+function soundWin() {
+  [523, 659, 784, 1047].forEach((f, i) => {
+    setTimeout(() => playTone(f, 0.2, 'sine', 0.12), i * 120);
+  });
+}
+
+// ===== ابزارهای ریاضی =====
+function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { [a,b] = [b, a%b]; } return a || 1; }
+function simplify(n, d) { const g = gcd(n, d); return [n/g, d/g]; }
+function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+
+// ===== رندر کسر =====
+function fracHTML(n, d) {
+  return `<span class="frac"><span class="num">${toFa(n)}</span><span class="den">${toFa(d)}</span></span>`;
+}
+
+// ============================================================
+//  تولید سوالات
+// ============================================================
+
+/* ----- مرحله ۱: جمع و تفریق کسرها -----
+   - ریاضی از چپ به راست: کسر اول (بزرگ‌تر در تفریق) سمت چپ
+   - نوار دقیقاً برابر مخرج جواب نهایی (پس از ساده‌سازی) تقسیم می‌شود
+*/
+function genQ1() {
+  const type = Math.random() < 0.5 ? 'add' : 'sub';
+  let d1, d2, n1, n2;
+  
+  // انتخاب مخرج‌ها
+  if (Math.random() < 0.5) {
+    d1 = d2 = randInt(2, 12);
+  } else {
+    d1 = randInt(2, 6);
+    d2 = d1 * 2;
+    if (Math.random() < 0.5) [d1, d2] = [d2, d1];
+  }
+  
+  n1 = randInt(1, Math.max(1, d1 - 1));
+  n2 = randInt(1, Math.max(1, d2 - 1));
+  
+  const commonD = (d1 * d2) / gcd(d1, d2);
+  let cn1 = n1 * (commonD / d1);
+  let cn2 = n2 * (commonD / d2);
+  
+  // برای تفریق: همیشه کسر بزرگ‌تر سمت چپ
+  if (type === 'sub') {
+    if (cn1 < cn2) {
+      // جابجایی کسرها
+      [n1, n2] = [n2, n1];
+      [d1, d2] = [d2, d1];
+      [cn1, cn2] = [cn2, cn1];
+    } else if (cn1 === cn2) {
+      // اگر مساوی بودند، یکی را کمی تغییر می‌دهیم تا تفریق مثبت شود
+      if (n1 < d1 - 1) n1++;
+      else if (n2 < d2 - 1) n2++;
+      else { d1 = 6; n1 = 5; d2 = 3; n2 = 1; }
+      cn1 = n1 * (commonD / d1);
+      cn2 = n2 * (commonD / d2);
+      if (cn1 <= cn2) { // تضمین
+        d1 = 8; n1 = 7; d2 = 4; n2 = 1;
+        cn1 = n1 * (commonD / d1);
+        cn2 = n2 * (commonD / d2);
+      }
+    }
+  }
+  
+  let resN, resD;
+  if (type === 'add') {
+    resN = cn1 + cn2;
+    resD = commonD;
+  } else {
+    resN = cn1 - cn2;
+    resD = commonD;
+  }
+  
+  const [sn, sd] = simplify(resN, resD);
+  
+  // نوار: دقیقاً برابر مخرج جواب ساده‌شده
+  const barDen = sd;
+  const barNum = sn;
+  
+  return {
+    type: 'q1',
+    n1, d1, n2, d2,
+    op: type,
+    resN, resD, sn, sd,
+    barDen, barNum,
+    questionHTML: `
+      <div class="math-row">
+        ${fracHTML(n1, d1)}
+        <span class="op">${type === 'add' ? '+' : '−'}</span>
+        ${fracHTML(n2, d2)}
+        <span class="eq">=</span>
+        <span class="qmark">؟</span>
+      </div>
+    `,
+    correctAnswer: { n: sn, d: sd },
+    altAnswer: { n: resN, d: resD },
+  };
+}
+
+/* ----- مرحله ۲: کسرهای مساوی و ساده کردن ----- */
+function genQ2() {
+  const mode = Math.random() < 0.5 ? 'simplify' : 'equal';
+  
+  if (mode === 'simplify') {
+    let d = randInt(4, 12);
+    let n = randInt(1, d - 1);
+    let g = gcd(n, d);
+    let tries = 0;
+    while (g === 1 && tries < 20) {
+      d = randInt(4, 12);
+      n = randInt(1, d - 1);
+      g = gcd(n, d);
+      tries++;
+    }
+    if (g === 1) { d = 6; n = 2; g = 2; }
+    
+    const sn = n / g, sd = d / g;
+    const options = [{ n: sn, d: sd, correct: true }];
+    const wrongs = [
+      { n: sn, d: sd + 1 },
+      { n: sn + 1, d: sd },
+      { n: n, d: sd },
+      { n: sn, d: d },
+    ];
+    while (options.length < 3) {
+      const w = wrongs[randInt(0, wrongs.length - 1)];
+      if (!options.some(o => o.n === w.n && o.d === w.d) &&
+          !(w.n === sn && w.d === sd) && w.n > 0 && w.d > 0 && w.n < w.d) {
+        options.push({ ...w, correct: false });
+      }
+      if (options.length < 3 && wrongs.length < 20) {
+        wrongs.push({ n: randInt(1, d), d: randInt(2, 12) });
+      }
+    }
+    options.sort(() => Math.random() - 0.5);
+    
+    return {
+      type: 'q2',
+      mode: 'simplify',
+      n, d, sn, sd,
+      questionHTML: `
+        <div style="margin-bottom:6px">کسر زیر را ساده کن</div>
+        <div class="math-row">${fracHTML(n, d)}</div>
+      `,
+      options,
+      correctAnswer: { n: sn, d: sd },
+      hint: `بزرگ‌ترین مقسوم‌علیه مشترک ${toFa(n)} و ${toFa(d)} را پیدا کن.`,
+    };
+  } else {
+    let d = randInt(2, 8);
+    let n = randInt(1, d - 1);
+    const k = randInt(2, 3);
+    const en = n * k, ed = d * k;
+    
+    const options = [{ n: n * k, d: d * k, correct: true }];
+    const wrongs = [
+      { n: n * k, d: d * (k + 1) },
+      { n: n + k, d: d + k },
+      { n: n * (k + 1), d: d * k },
+      { n: n * k + 1, d: d * k },
+    ];
+    while (options.length < 3) {
+      const w = wrongs[randInt(0, wrongs.length - 1)];
+      if (!options.some(o => o.n === w.n && o.d === w.d) && w.n > 0 && w.d > 0 && w.n < w.d) {
+        options.push({ ...w, correct: false });
+      }
+      if (wrongs.length < 20) wrongs.push({ n: randInt(1, 20), d: randInt(2, 20) });
+    }
+    options.sort(() => Math.random() - 0.5);
+    
+    return {
+      type: 'q2',
+      mode: 'equal',
+      n, d, k, en, ed,
+      questionHTML: `
+        <div style="margin-bottom:6px">کدام کسر با کسر زیر مساوی است؟</div>
+        <div class="math-row">${fracHTML(n, d)}</div>
+      `,
+      options,
+      correctAnswer: { n: en, d: ed },
+      hint: `صورت و مخرج را در همان عدد ضرب کن.`,
+    };
+  }
+}
+
+/* ----- مرحله ۳: ضرب کسرها ----- */
+function genQ3() {
+  const b = randInt(2, 6);
+  const a = randInt(1, b - 1);
+  const d = randInt(2, 6);
+  const c = randInt(1, d - 1);
+  
+  const resN = a * c;
+  const resD = b * d;
+  const [sn, sd] = simplify(resN, resD);
+  
+  return {
+    type: 'q3',
+    a, b, c, d,
+    resN, resD, sn, sd,
+    questionHTML: `
+      <div class="math-row">
+        ${fracHTML(a, b)}
+        <span class="op">×</span>
+        ${fracHTML(c, d)}
+        <span class="eq">=</span>
+        <span class="qmark">؟</span>
+      </div>
+    `,
+    correctAnswer: { n: sn, d: sd },
+    altAnswer: { n: resN, d: resD },
+  };
+}
+
+/* ----- مرحله ۴: تقسیم کسرها ----- */
+function genQ4() {
+  const b = randInt(2, 6);
+  const a = randInt(1, b - 1);
+  const d = randInt(2, 6);
+  const c = randInt(1, d - 1);
+  
+  const resN = a * d;
+  const resD = b * c;
+  const [sn, sd] = simplify(resN, resD);
+  
+  return {
+    type: 'q4',
+    a, b, c, d,
+    resN, resD, sn, sd,
+    questionHTML: `
+      <div class="math-row">
+        ${fracHTML(a, b)}
+        <span class="op">÷</span>
+        ${fracHTML(c, d)}
+        <span class="eq">=</span>
+        <span class="qmark">؟</span>
+      </div>
+    `,
+    correctAnswer: { n: sn, d: sd },
+    altAnswer: { n: resN, d: resD },
+    hint: `برای تقسیم، کسر دوم را برعکس کن و ضرب کن: ${fracHTML(a,b)} × ${fracHTML(d,c)}`,
+  };
+}
+
+function generateQuestion(stage) {
+  switch(stage) {
+    case 1: return genQ1();
+    case 2: return genQ2();
+    case 3: return genQ3();
+    case 4: return genQ4();
+    default: return null;
+  }
+}
+
+// ============================================================
+//  رندر صفحه‌ها
+// ============================================================
+
+const app = document.getElementById('mainContent');
+const topBar = document.getElementById('topBar');
+const livesDisplay = document.getElementById('livesDisplay');
+const scoreDisplay = document.getElementById('scoreDisplay');
+
+function updateTopBar() {
+  let heartsHTML = '';
+  for (let i = 0; i < 3; i++) {
+    heartsHTML += `<span class="heart ${i < state.lives ? '' : 'lost'}">❤️</span>`;
+  }
+  livesDisplay.innerHTML = heartsHTML;
+  scoreDisplay.textContent = toFa(state.score);
+}
+
+function buildForestBg() {
+  const bg = document.getElementById('forestBg');
+  const trees = ['🌲','🌳','🌿','🍄','🌺','🦊','🦔','🧚','🌻','🍁'];
+  let html = '';
+  for (let i = 0; i < 12; i++) {
+    const left = Math.random() * 95;
+    const size = randInt(20, 40);
+    const emoji = trees[randInt(0, trees.length - 1)];
+    html += `<span class="tree" style="left:${left}%;font-size:${size}px;opacity:${0.3 + Math.random()*0.4}">${emoji}</span>`;
+  }
+  for (let i = 0; i < 3; i++) {
+    html += `<span class="cloud" style="top:${randInt(5,30)}%;font-size:${randInt(20,35)}px;animation-delay:${i*7}s">☁️</span>`;
+  }
+  bg.innerHTML = html;
+}
+
+function renderStart() {
+  topBar.classList.add('hidden');
+  app.innerHTML = `
+    <div class="stage-card start-screen">
+      <div class="big-emoji">🌳🧚‍♀️🦊</div>
+      <h1>ماجراجویی کسرها<br>در جنگل جادویی</h1>
+      <p>پری مهربان، روباه باهوش و جوجه‌تیغی کنجکاو<br>به کمک تو نیاز دارند تا راز کسرها را کشف کنند!</p>
+      <div class="characters-row">
+        <span>🦊</span><span>🧚‍♀️</span><span>🦔</span>
+      </div>
+      <p style="font-size:0.9rem;color:var(--forest-mid)">۴ مرحله • هر مرحله ۶ سوال • ۳ جان</p>
+      <button class="btn btn-primary" id="startBtn" style="font-size:1.2rem;padding:16px 40px;margin-top:8px">شروع بازی ✨</button>
+    </div>
+  `;
+  document.getElementById('startBtn').addEventListener('click', () => {
+    initAudio();
+    soundClick();
+    startMusic(); // شروع موسیقی پس‌زمینه
+    state.stage = 1;
+    state.questionIdx = 0;
+    state.lives = 3;
+    state.score = 0;
+    state.stageCorrect = 0;
+    state.totalCorrect = 0;
+    state.stageStars = [0,0,0,0];
+    topBar.classList.remove('hidden');
+    updateTopBar();
+    startStage();
+  });
+}
+
+const stageNames = ['', 'معجون‌ساز 🧪', 'پل‌های جنگل 🌉', 'گنج‌یاب 💎', 'چشمه‌ی تقسیم 💧'];
+const stageEmojis = ['', '🧪', '🌉', '💎', '💧'];
+
+function startStage() {
+  state.questionIdx = 0;
+  state.stageCorrect = 0;
+  updateTopBar();
+  showQuestion();
+}
+
+function showQuestion() {
+  if (state.questionIdx >= 6) { endStage(); return; }
+  
+  const q = generateQuestion(state.stage);
+  state.currentQ = q;
+  state.answered = false;
+  
+  let dotsHTML = '';
+  for (let i = 0; i < 6; i++) {
+    let cls = 'dot';
+    if (i < state.questionIdx) cls += ' done';
+    if (i === state.questionIdx) cls += ' current';
+    dotsHTML += `<span class="${cls}"></span>`;
+  }
+  
+  const guides = { 1: '🦊', 2: '🦔', 3: '🧚‍♀️', 4: '🦊' };
+  const guideEmoji = guides[state.stage] || '🦊';
+  const guideMessages = {
+    1: 'بیا با هم معجون کسرها را درست کنیم!',
+    2: 'به من کمک کن تخته‌ی درست را برای عبور از پل پیدا کنم!',
+    3: 'گنج در جایی پنهان است که مساحت را بدانیم!',
+    4: 'راز چشمه‌ی تقسیم را با هم کشف کنیم!',
+  };
+  
+  let questionAreaHTML = '';
+  
+  // ===== مرحله ۱: نوار کسری + ورودی =====
+  if (q.type === 'q1') {
+    // نوار دقیقاً برابر مخرج جواب ساده‌شده
+    let barHTML = '';
+    for (let i = 0; i < q.barDen; i++) {
+      barHTML += `<div class="cell" data-idx="${i}"></div>`;
+    }
+    
+    questionAreaHTML = `
+      <div class="question-text">${q.questionHTML}</div>
+      <div class="fraction-bar" id="fractionBar">${barHTML}</div>
+      <div class="bar-hint" id="barHint">
+        نوار به ${toFa(q.barDen)} قسمت مساوی تقسیم شده است. روی ${toFa(q.barNum)} قسمت کلیک کن تا رنگ شود 🎨
+      </div>
+      <div class="answer-row" id="answerRow">
+        <span style="font-size:1.1rem;font-weight:700">جواب =</span>
+        <div class="frac-input">
+          <input type="text" inputmode="numeric" id="inputNum" placeholder="؟" maxlength="2" aria-label="صورت">
+          <div class="line"></div>
+          <input type="text" inputmode="numeric" id="inputDen" placeholder="؟" maxlength="2" aria-label="مخرج">
+        </div>
+      </div>
+      <button class="btn btn-primary hidden" id="submitAnswer">تأیید جواب ✅</button>
+    `;
+  }
+  // ===== مرحله ۲: گزینه‌ها =====
+  else if (q.type === 'q2') {
+    let optsHTML = '';
+    q.options.forEach((opt, idx) => {
+      optsHTML += `<button class="option-btn" data-idx="${idx}">${fracHTML(opt.n, opt.d)}</button>`;
+    });
+    questionAreaHTML = `
+      <div class="question-text">${q.questionHTML}</div>
+      <div class="options-grid" id="optionsGrid">${optsHTML}</div>
+    `;
+  }
+  // ===== مرحله ۳: ضرب =====
+  else if (q.type === 'q3') {
+    questionAreaHTML = `
+      <div class="question-text">${q.questionHTML}</div>
+      <div class="answer-row">
+        <div class="frac-input">
+          <input type="text" inputmode="numeric" id="inputNum" placeholder="؟" maxlength="2" aria-label="صورت">
+          <div class="line"></div>
+          <input type="text" inputmode="numeric" id="inputDen" placeholder="؟" maxlength="2" aria-label="مخرج">
+        </div>
+      </div>
+      <button class="btn btn-primary hidden" id="submitAnswer">تأیید جواب ✅</button>
+    `;
+  }
+  // ===== مرحله ۴: تقسیم =====
+  else if (q.type === 'q4') {
+    questionAreaHTML = `
+      <div class="question-text">${q.questionHTML}</div>
+      <div class="bar-hint">
+        💡 یادآوری: برای تقسیم دو کسر، کسر دوم را برعکس کن و ضرب کن.
+      </div>
+      <div class="answer-row">
+        <div class="frac-input">
+          <input type="text" inputmode="numeric" id="inputNum" placeholder="؟" maxlength="2" aria-label="صورت">
+          <div class="line"></div>
+          <input type="text" inputmode="numeric" id="inputDen" placeholder="؟" maxlength="2" aria-label="مخرج">
+        </div>
+      </div>
+      <button class="btn btn-primary hidden" id="submitAnswer">تأیید جواب ✅</button>
+    `;
+  }
+  
+  app.innerHTML = `
+    <div class="stage-card">
+      <div class="stage-header">
+        <div class="stage-title">${stageEmojis[state.stage]} مرحله ${toFa(state.stage)}: ${stageNames[state.stage]}</div>
+        <div class="progress-dots">${dotsHTML}</div>
+      </div>
+      <div class="guide">
+        <span class="guide-avatar">${guideEmoji}</span>
+        <div class="speech-bubble" id="speechBubble">${guideMessages[state.stage]}</div>
+      </div>
+      <div class="question-area" id="questionArea">
+        ${questionAreaHTML}
+      </div>
+    </div>
+  `;
+  
+  attachEvents(q);
+}
+
+function attachEvents(q) {
+  const speech = document.getElementById('speechBubble');
+  
+  if (q.type === 'q1') {
+    const bar = document.getElementById('fractionBar');
+    const barHint = document.getElementById('barHint');
+    const submitBtn = document.getElementById('submitAnswer');
+    let filledCount = 0;
+    
+    bar.querySelectorAll('.cell').forEach(cell => {
+      cell.addEventListener('click', () => {
+        if (state.answered) return;
+        soundClick();
+        cell.classList.toggle('filled');
+        filledCount = bar.querySelectorAll('.cell.filled').length;
+        barHint.textContent = `${toFa(filledCount)} قسمت از ${toFa(q.barDen)} قسمت رنگ شده است`;
+        if (filledCount > 0) submitBtn.classList.remove('hidden');
+      });
+    });
+    
+    const inputNum = document.getElementById('inputNum');
+    const inputDen = document.getElementById('inputDen');
+    [inputNum, inputDen].forEach(inp => {
+      inp.addEventListener('input', () => {
+        inp.value = inp.value.replace(/[^0-9۰-۹]/g, '');
+        if (inputNum.value && inputDen.value) submitBtn.classList.remove('hidden');
+      });
+    });
+    
+    submitBtn.addEventListener('click', () => {
+      if (state.answered) return;
+      const n = parseInt(faToEn(inputNum.value));
+      const d = parseInt(faToEn(inputDen.value));
+      if (isNaN(n) || isNaN(d) || d === 0) {
+        speech.textContent = 'لطفاً صورت و مخرج را درست وارد کن 😊';
+        speech.className = 'speech-bubble wrong';
+        return;
+      }
+      checkAnswer({ n, d }, q, speech);
+    });
+  }
+  
+  if (q.type === 'q2') {
+    const grid = document.getElementById('optionsGrid');
+    grid.querySelectorAll('.option-btn').forEach((btn, idx) => {
+      btn.addEventListener('click', () => {
+        if (state.answered) return;
+        soundClick();
+        const opt = q.options[idx];
+        grid.querySelectorAll('.option-btn').forEach(b => b.classList.remove('correct', 'wrong'));
+        if (opt.correct) {
+          btn.classList.add('correct');
+          state.answered = true;
+          onCorrect(q, speech);
+        } else {
+          btn.classList.add('wrong');
+          onWrong(q, speech, 'این گزینه درست نیست. دوباره فکر کن!');
+        }
+      });
+    });
+  }
+  
+  if (q.type === 'q3' || q.type === 'q4') {
+    const submitBtn = document.getElementById('submitAnswer');
+    const inputNum = document.getElementById('inputNum');
+    const inputDen = document.getElementById('inputDen');
+    
+    [inputNum, inputDen].forEach(inp => {
+      inp.addEventListener('input', () => {
+        inp.value = inp.value.replace(/[^0-9۰-۹]/g, '');
+        if (inputNum.value && inputDen.value) submitBtn.classList.remove('hidden');
+      });
+    });
+    
+    submitBtn.addEventListener('click', () => {
+      if (state.answered) return;
+      const n = parseInt(faToEn(inputNum.value));
+      const d = parseInt(faToEn(inputDen.value));
+      if (isNaN(n) || isNaN(d) || d === 0) {
+        speech.textContent = 'صورت و مخرج را درست وارد کن 😊';
+        speech.className = 'speech-bubble wrong';
+        return;
+      }
+      checkAnswer({ n, d }, q, speech);
+    });
+  }
+}
+
+function checkAnswer(userAns, q, speech) {
+  if (state.answered) return;
+  
+  const correct = q.correctAnswer;
+  const alt = q.altAnswer;
+  
+  let isCorrect = false;
+  if (userAns.n === correct.n && userAns.d === correct.d) isCorrect = true;
+  if (alt && userAns.n === alt.n && userAns.d === alt.d) isCorrect = true;
+  if (!isCorrect && userAns.d !== 0) {
+    if (userAns.n * correct.d === correct.n * userAns.d) isCorrect = true;
+  }
+  if (userAns.n <= 0 || userAns.d <= 0) isCorrect = false;
+  
+  if (isCorrect) {
+    state.answered = true;
+    onCorrect(q, speech);
+  } else {
+    onWrong(q, speech, getHint(q));
+  }
+}
+
+function getHint(q) {
+  if (q.type === 'q1') {
+    return 'نوار رنگی را دوباره بشمار و صورت و مخرج را بررسی کن. مخرج مشترک را پیدا کن!';
+  }
+  if (q.type === 'q2') {
+    return q.hint || 'صورت و مخرج را بر بزرگ‌ترین مقسوم‌علیه مشترک تقسیم کن.';
+  }
+  if (q.type === 'q3') {
+    return 'صورت‌ها را در هم و مخرج‌ها را در هم ضرب کن، سپس ساده کن.';
+  }
+  if (q.type === 'q4') {
+    return q.hint || 'کسر دوم را برعکس کن و ضرب کن.';
+  }
+  return 'دوباره تلاش کن!';
+}
+
+function onCorrect(q, speech) {
+  soundCorrect();
+  state.score += 10;
+  state.stageCorrect++;
+  state.totalCorrect++;
+  updateTopBar();
+  
+  speech.textContent = ['آفرین! 🌟', 'عالی بود! 🎉', 'درست است! 👏', 'چه باهوشی! 🦊', 'دقیقاً! ✨'][randInt(0,4)];
+  speech.className = 'speech-bubble correct';
+  
+  confettiBurst();
+  
+  const qArea = document.getElementById('questionArea');
+  const continueBtn = document.createElement('button');
+  continueBtn.className = 'btn btn-sun';
+  continueBtn.textContent = 'سوال بعدی ➡️';
+  continueBtn.style.marginTop = '10px';
+  continueBtn.addEventListener('click', () => {
+    soundClick();
+    state.questionIdx++;
+    showQuestion();
+  });
+  qArea.appendChild(continueBtn);
+  
+  qArea.querySelectorAll('input, .option-btn, .cell').forEach(el => {
+    el.style.pointerEvents = 'none';
+    if (el.tagName === 'INPUT') el.disabled = true;
+  });
+  const submitBtn = document.getElementById('submitAnswer');
+  if (submitBtn) submitBtn.classList.add('hidden');
+}
+
+function onWrong(q, speech, hint) {
+  soundWrong();
+  state.lives--;
+  updateTopBar();
+  
+  speech.textContent = hint;
+  speech.className = 'speech-bubble wrong';
+  
+  if (state.lives <= 0) {
+    setTimeout(() => { gameOver(); }, 600);
+    return;
+  }
+  
+  const card = document.querySelector('.stage-card');
+  if (card) {
+    card.style.animation = 'none';
+    card.offsetHeight;
+    card.style.animation = 'shake 0.4s';
+  }
+}
+
+function confettiBurst() {
+  const emojis = ['✨','🌟','⭐','💫','🎉','🌸','🍀'];
+  for (let i = 0; i < 8; i++) {
+    const el = document.createElement('span');
+    el.className = 'confetti';
+    el.textContent = emojis[randInt(0, emojis.length - 1)];
+    el.style.left = randInt(10, 90) + '%';
+    el.style.top = randInt(10, 40) + '%';
+    el.style.animationDelay = (Math.random() * 0.3) + 's';
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1500);
+  }
+}
+
+function endStage() {
+  soundWin();
+  
+  let stars = 0;
+  if (state.stageCorrect >= 6) stars = 3;
+  else if (state.stageCorrect >= 4) stars = 2;
+  else if (state.stageCorrect >= 2) stars = 1;
+  
+  state.stageStars[state.stage - 1] = stars;
+  
+  const overlay = document.createElement('div');
+  overlay.className = 'result-overlay';
+  
+  let starsHTML = '';
+  for (let i = 0; i < 3; i++) {
+    starsHTML += `<span class="${i < stars ? 'star-filled' : 'star-empty'}">★</span>`;
+  }
+  
+  const messages = {
+    0: 'نگران نباش! دوباره تلاش کن 💪',
+    1: 'خوب بود! باز هم تمرین کن 🌱',
+    2: 'آفرین! خیلی خوب بود! 🌟',
+    3: 'عالی! تو یک قهرمان کسری هستی! 🏆',
+  };
+  
+  overlay.innerHTML = `
+    <div class="result-card">
+      <h2>مرحله ${toFa(state.stage)} تمام شد!</h2>
+      <div class="stars-earned">${starsHTML}</div>
+      <p>${toFa(state.stageCorrect)} از ۶ جواب درست</p>
+      <p style="font-size:1rem;color:var(--forest-mid)">${messages[stars]}</p>
+      <button class="btn btn-primary" id="nextStageBtn">${state.stage < 4 ? 'مرحله بعدی ➡️' : 'پایان بازی 🏁'}</button>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  
+  document.getElementById('nextStageBtn').addEventListener('click', () => {
+    soundClick();
+    overlay.remove();
+    if (state.stage < 4) {
+      state.stage++;
+      state.lives = Math.min(3, state.lives + 1);
+      state.score += 20;
+      updateTopBar();
+      startStage();
+    } else {
+      renderFinal();
+    }
+  });
+}
+
+function renderFinal() {
+  topBar.classList.add('hidden');
+  
+  let starsHTML = '';
+  for (let i = 0; i < 4; i++) {
+    for (let j = 0; j < 3; j++) {
+      starsHTML += `<span class="${j < state.stageStars[i] ? 'star-filled' : 'star-empty'}" style="font-size:1.5rem">★</span>`;
+    }
+    starsHTML += '<br>';
+  }
+  
+  app.innerHTML = `
+    <div class="stage-card final-screen">
+      <div class="trophy">🏆</div>
+      <h1 style="font-size:1.6rem;margin-bottom:10px">ماجراجویی تمام شد!</h1>
+      <p style="font-size:1rem;color:var(--forest-mid);margin-bottom:14px">
+        تو با موفقیت از جنگل جادویی عبور کردی!
+      </p>
+      <div class="final-score">امتیاز کل: ${toFa(state.score)} ⭐</div>
+      <div style="margin:14px 0">${starsHTML}</div>
+      <p style="font-size:0.95rem;color:var(--forest-mid);margin-bottom:18px">
+        ${toFa(state.totalCorrect)} جواب درست از ۲۴ سوال
+      </p>
+      <div class="characters-row">
+        <span>🦊</span><span>🧚‍♀️</span><span>🦔</span>
+      </div>
+      <button class="btn btn-sun" id="restartBtn" style="font-size:1.1rem">بازی دوباره 🔄</button>
+    </div>
+  `;
+  
+  document.getElementById('restartBtn').addEventListener('click', () => {
+    soundClick();
+    resetGame();
+  });
+}
+
+function gameOver() {
+  topBar.classList.add('hidden');
+  
+  app.innerHTML = `
+    <div class="stage-card start-screen">
+      <div class="big-emoji">😢🦊</div>
+      <h1 style="font-size:1.5rem">جان‌هایت تمام شد!</h1>
+      <p>نگران نباش! هر قهرمانی ممکن است شکست بخورد.<br>دوباره تلاش کن و قوی‌تر برگرد!</p>
+      <p style="font-size:1.1rem;font-weight:700;margin:14px 0">امتیاز: ${toFa(state.score)} ⭐</p>
+      <button class="btn btn-primary" id="retryBtn">بازی دوباره 🔄</button>
+    </div>
+  `;
+  
+  document.getElementById('retryBtn').addEventListener('click', () => {
+    soundClick();
+    resetGame();
+  });
+}
+
+function resetGame() {
+  state.stage = 0;
+  state.questionIdx = 0;
+  state.lives = 3;
+  state.score = 0;
+  state.stageCorrect = 0;
+  state.totalCorrect = 0;
+  state.stageStars = [0,0,0,0];
+  topBar.classList.add('hidden');
+  renderStart();
+}
+
+// ============================================================
+//  مقداردهی اولیه
+// ============================================================
+function init() {
+  buildForestBg();
+  renderStart();
+  
+  const soundBtn = document.getElementById('soundBtn');
+  soundBtn.addEventListener('click', () => {
+    initAudio();
+    // سه حالت: هر دو روشن، صدا روشن موسیقی خاموش، هر دو خاموش
+    if (state.soundOn && state.musicOn) {
+      // هر دو روشن -> فقط افکت‌ها
+      state.musicOn = false;
+      stopMusic();
+      soundBtn.textContent = '🔉';
+    } else if (state.soundOn && !state.musicOn) {
+      // فقط افکت‌ها -> هر دو خاموش
+      state.soundOn = false;
+      soundBtn.textContent = '🔇';
+    } else {
+      // هر دو خاموش -> هر دو روشن
+      state.soundOn = true;
+      state.musicOn = true;
+      soundBtn.textContent = '🔊';
+      if (audioCtx) startMusic();
+    }
+    if (state.soundOn) soundClick();
+  });
+  
+  document.body.addEventListener('touchstart', initAudio, { once: true });
+  document.body.addEventListener('click', initAudio, { once: true });
+}
+
+init();
+</script>
+</body>
+</html>
